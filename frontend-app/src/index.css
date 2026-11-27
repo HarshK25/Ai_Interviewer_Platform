@@ -1,0 +1,524 @@
+@import './diagram.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Leonxlnx/taste-skill (tasteskill 2.5) Design System
+ * Deal: software · ai · palette blue-black-cornflower · type host · hero centred · radius soft · buttons pill
+ */
+:root {
+  /* Dealt palette: blue-black-cornflower (Night and sky blue) */
+  --p-bg: #0a0d14;
+  --p-surface: #131824;
+  --p-frag: #191f2d;
+  --p-ink: #e9edf3;
+  --p-ink-84: rgba(233, 237, 243, 0.84);
+  --p-muted: #8891a1;
+  --p-accent: #5ab9fc;
+  --p-accent-ink: #0a0d14;
+  --p-action: #e9edf3;
+  --p-action-ink: #0a0d14;
+
+  /* Semantic tokens (restrained, never rainbow) */
+  --p-ok: #58c996;
+  --p-warn: #e0a958;
+  --p-bad: #e86c74;
+
+  /* Hairlines & borders (1px, 8-14% ink) */
+  --p-line: rgba(233, 237, 243, 0.09);
+  --p-line-strong: rgba(233, 237, 243, 0.16);
+  --p-specular: rgba(255, 255, 255, 0.055);
+  --p-hover-fill: rgba(233, 237, 243, 0.045);
+
+  /* Compat aliases for taste-skill diagram.css and fx.js */
+  --bg: var(--p-bg);
+  --surface: var(--p-surface);
+  --card: var(--p-surface);
+  --frag: var(--p-frag);
+  --ink: var(--p-ink);
+  --muted: var(--p-muted);
+  --accent: var(--p-accent);
+  --accent-ink: var(--p-accent-ink);
+
+  /* Dealt typography: Host Grotesk + JetBrains Mono (weights 400 & 500 only) */
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+
+  /* Radius scale: soft (8 / 12 / 20) */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 20px;
+  --r-btn: 9999px;
+
+  /* Motion tokens (references/motion.md) */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-in: 150ms;
+  --m-out: 120ms;
+  --m-press: 90ms;
+
+  /* Layout rhythm */
+  --nav-h: 68px;
+  --wrap-max: 1280px;
+}
+
+/* Light mode: dealt cool-grey-cobalt palette */
+html.light {
+  --p-bg: #eef0f3;
+  --p-surface: #ffffff;
+  --p-frag: #f7f8fa;
+  --p-ink: #0b0c0e;
+  --p-ink-84: rgba(11, 12, 14, 0.84);
+  --p-muted: #5d6470;
+  --p-accent: #1f2de6;
+  --p-accent-ink: #ffffff;
+  --p-action: #0b0c0e;
+  --p-action-ink: #ffffff;
+
+  --p-ok: #0e7a4b;
+  --p-warn: #a6650c;
+  --p-bad: #c42b3b;
+
+  --p-line: rgba(11, 12, 14, 0.1);
+  --p-line-strong: rgba(11, 12, 14, 0.2);
+  --p-specular: rgba(255, 255, 255, 0.9);
+  --p-hover-fill: rgba(11, 12, 14, 0.04);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.55;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Typography discipline: never bold-and-big (400/500 only) */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  color: var(--p-ink);
+  margin: 0;
+}
+
+.t-hero {
+  font-size: clamp(38px, 4.6vw, 68px);
+  line-height: 1.03;
+  letter-spacing: var(--display-tracking-xl);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.t-h2 {
+  font-size: clamp(28px, 2.5vw, 44px);
+  line-height: 1.1;
+  letter-spacing: var(--display-tracking);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+.t-h3 {
+  font-size: clamp(20px, 1.4vw, 24px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
+.t-card-title {
+  font-size: 20px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
+.t-card-body {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--p-ink-84);
+}
+
+.t-label {
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--p-muted);
+}
+
+.t-stat {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 2.4vw, 38px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--p-accent) 28%, transparent);
+  color: var(--p-ink);
+}
+
+/* Instant WCAG focus ring (references/motion.md: no transition) */
+:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+/* Equal-edge page container */
+.ts-wrap {
+  width: min(100% - 48px, var(--wrap-max));
+  margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+  .ts-wrap {
+    width: min(100% - 160px, var(--wrap-max));
+  }
+}
+
+/* Taste-skill Card (references/cards.md): one step off ground, 1px hairline, inner top highlight, zero blur */
+.ts-card {
+  position: relative;
+  background-color: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 1px 0 0 var(--p-specular);
+  transition: transform 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ts-card--link:hover {
+    transform: translateY(-2px);
+    border-color: var(--p-line-strong);
+    box-shadow: inset 0 1px 0 0 var(--p-specular), 0 14px 28px -18px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Lit studio panel inside dark cards (x.ai & Figma pattern) */
+.ts-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  isolation: isolate;
+}
+
+.ts-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Luminous studio fallback grounds (always painted immediately even before WebGL draws) */
+.ts-ground-painting {
+  background:
+    radial-gradient(120% 60% at 72% 114%, #7b8d56 0 38%, transparent 40%),
+    radial-gradient(92% 52% at 14% 106%, #617a52 0 40%, transparent 42%),
+    radial-gradient(85% 42% at 58% 88%, #9fb3c4 0 38%, transparent 41%),
+    linear-gradient(180deg, #749cc6 0%, #aec6dc 62%, #d4d8d4 100%);
+}
+
+.ts-ground-sand {
+  background:
+    radial-gradient(95% 80% at 24% 20%, #efe6d8 0%, transparent 62%),
+    radial-gradient(85% 75% at 84% 78%, #b99364 0%, transparent 65%),
+    linear-gradient(150deg, #e7ddce 0%, #d4c3aa 100%);
+}
+
+.ts-ground-sky {
+  background:
+    radial-gradient(90% 80% at 22% 18%, #e4ecf3 0%, transparent 62%),
+    radial-gradient(85% 75% at 82% 84%, #7fa0be 0%, transparent 65%),
+    linear-gradient(155deg, #d7e1ea 0%, #b5c7d9 100%);
+}
+
+.ts-ground-sage {
+  background:
+    radial-gradient(95% 80% at 28% 22%, #e7ece3 0%, transparent 62%),
+    radial-gradient(85% 75% at 80% 82%, #8fa889 0%, transparent 65%),
+    linear-gradient(155deg, #dce3d6 0%, #becbb7 100%);
+}
+
+/* Product UI window floating inside lit studio panel */
+.ts-frag-win {
+  background: #141821;
+  color: #e9edf3;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 24px 48px -20px rgba(4, 7, 14, 0.72),
+    0 4px 12px -4px rgba(4, 7, 14, 0.45);
+}
+
+/* Bottom dissolve fade inside hero frame and card panels */
+.ts-fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 80%, transparent 100%);
+}
+
+/* Taste-skill Button System (references/motion.md): step 1px up on hover, 1px down + scale .985 on press */
+.ts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: var(--r-btn);
+  font-family: var(--font-text);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    transform var(--m-in) var(--ease),
+    background-color var(--m-in) var(--ease),
+    border-color var(--m-in) var(--ease),
+    color var(--m-in) var(--ease);
+}
+
+.ts-btn--sm {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.ts-btn--xl {
+  height: 52px;
+  padding: 0 28px;
+  font-size: 16px;
+}
+
+.ts-btn--primary {
+  background-color: var(--p-action);
+  color: var(--p-action-ink);
+}
+
+.ts-btn--secondary {
+  background-color: transparent;
+  color: var(--p-ink);
+  border-color: var(--p-line-strong);
+}
+
+.ts-btn--accent {
+  background-color: var(--p-accent);
+  color: var(--p-accent-ink);
+}
+
+.ts-btn--ghost {
+  background-color: transparent;
+  color: var(--p-muted);
+  border-color: transparent;
+}
+
+.ts-btn--danger {
+  background-color: rgba(232, 108, 116, 0.12);
+  color: var(--p-bad);
+  border-color: rgba(232, 108, 116, 0.28);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ts-btn:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+  .ts-btn--primary:not(:disabled):hover {
+    background-color: color-mix(in oklab, var(--p-action) 88%, var(--p-accent));
+  }
+  .ts-btn--secondary:not(:disabled):hover {
+    background-color: var(--p-hover-fill);
+    border-color: color-mix(in oklab, var(--p-ink) 30%, transparent);
+  }
+  .ts-btn--accent:not(:disabled):hover {
+    background-color: color-mix(in oklab, var(--p-accent) 88%, #ffffff);
+  }
+  .ts-btn--ghost:not(:disabled):hover {
+    background-color: var(--p-hover-fill);
+    color: var(--p-ink);
+  }
+  .ts-btn:not(:disabled):hover .m-arrow {
+    transform: translateX(3px);
+  }
+}
+
+.ts-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: var(--m-press);
+}
+
+.ts-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.m-arrow {
+  width: 13px;
+  height: 13px;
+  transition: transform var(--m-in) var(--ease);
+}
+
+/* Drawn underline link (references/motion.md) */
+.ts-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--p-ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.ts-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--m-in) var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ts-link:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Hairline-ruled architectural rows (references/system.md .rows) */
+.ts-rows > * {
+  border-bottom: 1px solid var(--p-line);
+}
+.ts-rows > *:last-child {
+  border-bottom: 0;
+}
+
+/* Form fields (48px tall, 16px text, visible labels) */
+.ts-input,
+.ts-textarea,
+.ts-select {
+  width: 100%;
+  background-color: var(--p-bg);
+  color: var(--p-ink);
+  border: 1px solid var(--p-line-strong);
+  border-radius: var(--r-sm);
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.45;
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.ts-input,
+.ts-select {
+  height: 46px;
+  padding: 0 14px;
+}
+
+.ts-textarea {
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.ts-input::placeholder,
+.ts-textarea::placeholder {
+  color: var(--p-muted);
+}
+
+.ts-input:focus,
+.ts-textarea:focus,
+.ts-select:focus {
+  outline: none;
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--p-accent) 18%, transparent);
+}
+
+/* Brand mark (ring mark dealt by taste-skill) */
+.ts-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--p-accent);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ts-mark::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--p-ink);
+}
+
+/* Quiet custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--p-line-strong);
+  border-radius: 999px;
+}
+
+@media print {
+  aside,
+  header,
+  .ts-btn {
+    display: none !important;
+  }
+  body,
+  main {
+    background: #ffffff !important;
+    color: #0b0c0e !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

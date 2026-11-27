@@ -9,3 +9,5 @@ htmlcov/
 .coverage
 dist/
 build/
+node_modules/
+.taste-skill/
