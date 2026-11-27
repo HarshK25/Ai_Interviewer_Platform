@@ -84,6 +84,7 @@ export function DashboardPage() {
       navigate(`/scorecard/${s.id}`);
       return;
     }
+    document.documentElement.requestFullscreen?.().catch(() => {});
     try {
       const started = await api.startInterview(s.id);
       setActiveSession(started);

@@ -102,5 +102,37 @@ class EmailService:
         sg.send(message)
         logger.info(f"Scorecard email sent to {to_email}")
 
+    async def send_password_reset_code(self, to_email: str, candidate_name: str, code: str) -> bool:
+        """Send 6-digit password reset verification code via SendGrid, or log in local dev."""
+        if not settings.SENDGRID_API_KEY:
+            logger.info(
+                f"[EMAIL DEV] Password reset code for {to_email} ({candidate_name}): {code} (valid 10 min)"
+            )
+            return False
+
+        import sendgrid
+        from sendgrid.helpers.mail import Mail
+
+        sg = sendgrid.SendGridAPIClient(api_key=settings.SENDGRID_API_KEY)
+        html_body = f"""
+        <html><body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #111827; padding: 24px;">
+          <h2 style="margin: 0 0 12px; font-weight: 500;">Reset your AI Interviewer password</h2>
+          <p style="margin: 0 0 16px; color: #4b5563;">Hi {candidate_name}, use the 6-digit verification code below to reset your password. It expires in 10 minutes.</p>
+          <div style="display: inline-block; padding: 14px 24px; border-radius: 10px; background: #0a0d14; color: #e9edf3; font-family: monospace; font-size: 26px; letter-spacing: 6px; font-weight: 600;">
+            {code}
+          </div>
+          <p style="margin: 20px 0 0; font-size: 13px; color: #6b7280;">If you did not request a password reset, you can safely ignore this email.</p>
+        </body></html>
+        """
+        message = Mail(
+            from_email=settings.FROM_EMAIL,
+            to_emails=to_email,
+            subject="Your AI Interviewer password reset code",
+            html_content=html_body,
+        )
+        sg.send(message)
+        logger.info(f"Password reset verification email sent to {to_email}")
+        return True
+
 
 email_service = EmailService()

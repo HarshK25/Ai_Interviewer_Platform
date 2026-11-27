@@ -46,6 +46,7 @@ export interface InterviewSessionSummary {
 export interface ResumeSummary {
   id: string;
   filename: string;
+  summary?: string;
   skills: string[];
   experience: Array<string | { role?: string; title?: string; company?: string; duration?: string }>;
   education: Array<string | { degree?: string; institution?: string; year?: string }>;
@@ -160,22 +161,96 @@ async function downloadBlob(path: string, token?: string): Promise<Blob> {
   return res.blob();
 }
 
+const KNOWN_SKILLS = [
+  'Python', 'FastAPI', 'Django', 'Flask', 'LangChain', 'ChromaDB', 'RAG', 'Generative AI',
+  'LLMs', 'Prompt Engineering', 'OpenAI', 'Groq', 'Whisper', 'Hugging Face', 'PyTorch',
+  'TensorFlow', 'Scikit-learn', 'Pandas', 'NumPy', 'SQLAlchemy', 'PostgreSQL', 'MySQL',
+  'MongoDB', 'Redis', 'SQL', 'React', 'Next.js', 'TypeScript', 'JavaScript', 'HTML', 'CSS',
+  'Tailwind CSS', 'Node.js', 'Express', 'REST API', 'GraphQL', 'WebSockets', 'Docker',
+  'Kubernetes', 'AWS', 'GCP', 'Azure', 'Linux', 'Git', 'GitHub', 'CI/CD', 'Celery',
+  'Java', 'C++', 'C', 'Go', 'Rust', 'DSA', 'Machine Learning', 'Deep Learning', 'NLP',
+];
+
+function extractSkillsFromText(text: string): string[] {
+  if (!text) return [];
+  const found: string[] = [];
+  for (const skill of KNOWN_SKILLS) {
+    const escaped = skill.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(^|[^a-zA-Z0-9+#])${escaped}($|[^a-zA-Z0-9+#])`, 'i');
+    if (re.test(text)) found.push(skill);
+  }
+  return found;
+}
+
+function flattenSkills(input: unknown): string[] {
+  if (!input) return [];
+  if (Array.isArray(input)) {
+    return input
+      .flatMap((item) => (typeof item === 'string' ? item.split(/[,|•]+/) : flattenSkills(item)))
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  if (typeof input === 'string') {
+    return input
+      .split(/[,|•\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  if (typeof input === 'object') {
+    return Object.values(input as Record<string, unknown>).flatMap(flattenSkills);
+  }
+  return [];
+}
+
 function normalizeResume(raw: any): ResumeSummary {
-  const parsed = raw.parsed_data || {};
+  const parsed =
+    typeof raw.parsed_data === 'string'
+      ? (() => {
+          try {
+            return JSON.parse(raw.parsed_data);
+          } catch {
+            return {};
+          }
+        })()
+      : raw.parsed_data || {};
+
+  const summary =
+    typeof parsed.summary === 'string'
+      ? parsed.summary
+      : typeof parsed.raw_text_preview === 'string'
+        ? parsed.raw_text_preview
+        : '';
+
+  const experience = Array.isArray(raw.experience)
+    ? raw.experience
+    : Array.isArray(parsed.experience)
+      ? parsed.experience
+      : [];
+
+  const education = Array.isArray(raw.education)
+    ? raw.education
+    : Array.isArray(parsed.education)
+      ? parsed.education
+      : [];
+
+  let skills = flattenSkills(raw.skills?.length ? raw.skills : parsed.skills || parsed.technical_skills);
+  if (skills.length === 0) {
+    const fallbackCorpus = [
+      summary,
+      typeof parsed.raw_text_preview === 'string' ? parsed.raw_text_preview : '',
+      JSON.stringify(experience),
+      JSON.stringify(parsed.projects || ''),
+    ].join('\n');
+    skills = extractSkillsFromText(fallbackCorpus);
+  }
+
   return {
     id: String(raw.id || raw.resume_id || ''),
     filename: raw.filename || 'Resume.pdf',
-    skills: Array.isArray(raw.skills) ? raw.skills : Array.isArray(parsed.skills) ? parsed.skills : [],
-    experience: Array.isArray(raw.experience)
-      ? raw.experience
-      : Array.isArray(parsed.experience)
-        ? parsed.experience
-        : [],
-    education: Array.isArray(raw.education)
-      ? raw.education
-      : Array.isArray(parsed.education)
-        ? parsed.education
-        : [],
+    summary: summary || undefined,
+    skills: Array.from(new Set(skills)),
+    experience,
+    education,
     uploaded_at: raw.uploaded_at || raw.created_at || null,
   };
 }
@@ -217,6 +292,26 @@ export const api = {
 
   register: (full_name: string, email: string, password: string) =>
     request<UserProfile>('POST', '/auth/register', { full_name, email, password }),
+
+  forgotPassword: (email: string) =>
+    request<{ message: string; email_sent: boolean; expires_in_minutes: number; dev_code?: string }>(
+      'POST',
+      '/auth/forgot-password',
+      { email },
+    ),
+
+  verifyResetCode: (email: string, code: string) =>
+    request<{ verified: boolean; message: string }>('POST', '/auth/verify-reset-code', {
+      email,
+      code,
+    }),
+
+  resetPassword: (email: string, code: string, new_password: string) =>
+    request<{ message: string }>('POST', '/auth/reset-password', {
+      email,
+      code,
+      new_password,
+    }),
 
   me: (token?: string) => request<UserProfile>('GET', '/auth/me', undefined, token),
 
@@ -268,6 +363,8 @@ export const api = {
     const raw = await upload<any>('/resume/upload', fd);
     return normalizeResume(raw);
   },
+
+  deleteResume: (resumeId: string) => request<any>('DELETE', `/resume/${resumeId}`),
 
   async createInterview(payload: {
     resume_id?: string;
@@ -332,10 +429,11 @@ export const api = {
     const relevance = Number(raw.relevance_score ?? 0);
     const overall = Number(raw.overall_score ?? (accuracy + clarity + depth + relevance) / 4);
 
-    let followUpQuestion: string | null = raw.follow_up_question ?? null;
-    let followUpTriggered = Boolean(raw.follow_up_triggered);
+    let followUpQuestion: string | null =
+      raw.followup_text ?? raw.follow_up_question ?? raw.suggested_followup ?? null;
+    let followUpTriggered = Boolean(raw.follow_up_triggered || (overall < 6.0 && followUpQuestion));
 
-    if (!followUpQuestion && (depth < 5.0 || overall < 5.0)) {
+    if (overall < 6.0 && !followUpQuestion) {
       try {
         const fu = await request<any>('POST', `/interview/sessions/${payload.session_id}/followup`, {
           question_id: payload.question_id,
@@ -346,13 +444,19 @@ export const api = {
           relevance_score: relevance,
           candidate_answer: payload.transcript,
         });
-        if (fu?.followup_question || fu?.question_text) {
-          followUpQuestion = fu.followup_question || fu.question_text;
+        const generatedText = fu?.followup_text || fu?.follow_up_question || fu?.followup_question || fu?.question_text;
+        if (generatedText) {
+          followUpQuestion = generatedText;
           followUpTriggered = true;
         }
       } catch {
-        // follow-up optional
+        // follow-up optional if backend unavailable
       }
+    }
+
+    if (overall >= 6.0) {
+      followUpTriggered = false;
+      followUpQuestion = null;
     }
 
     return {

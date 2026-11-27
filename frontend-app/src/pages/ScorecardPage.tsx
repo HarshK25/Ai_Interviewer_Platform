@@ -275,8 +275,8 @@ export function ScorecardPage() {
                 fallbackClass="ts-ground-sky"
                 className="ts-panel h-full p-5 sm:p-7 flex items-center"
               >
-                <div className="ts-frag-win relative z-10 w-full p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center gap-7">
-                  <ScoreRing score={report.overall_score} size={136} />
+                <div className="ts-frag-win relative z-10 w-full p-5 sm:p-7 flex flex-col sm:flex-row items-center sm:items-center gap-6 sm:gap-7">
+                  <ScoreRing score={report.overall_score} size={136} inverted />
                   <div className="space-y-3 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <Badge variant={recVariant}>{report.recommendation}</Badge>

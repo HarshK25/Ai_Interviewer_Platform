@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export function DrawnArrow({ className }: { className?: string }) {
@@ -184,21 +185,29 @@ export function AnimatedCounter({
   );
 }
 
-export function ScoreRing({ score, size = 124 }: { score: number; size?: number }) {
+export function ScoreRing({
+  score,
+  size = 124,
+  inverted = false,
+}: {
+  score: number;
+  size?: number;
+  inverted?: boolean;
+}) {
   const r = (size - 12) / 2;
   const circ = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(10, score)) / 10;
-  const strokeColor = score >= 7.5 ? 'var(--p-ok)' : score >= 5 ? 'var(--p-accent)' : 'var(--p-bad)';
+  const strokeColor = score >= 7.5 ? 'var(--p-ok)' : score >= 6 ? 'var(--p-accent)' : 'var(--p-bad)';
 
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+    <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="var(--p-line)"
+          stroke={inverted ? 'rgba(233, 237, 243, 0.14)' : 'var(--p-line)'}
           strokeWidth="6"
         />
         <motion.circle
@@ -216,10 +225,17 @@ export function ScoreRing({ score, size = 124 }: { score: number; size?: number 
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display text-3xl font-medium tabular tracking-[-0.03em]">
+        <span
+          className={cn(
+            'font-display text-3xl font-medium tabular tracking-[-0.03em]',
+            inverted ? 'text-[#e9edf3]' : 'text-[var(--p-ink)]',
+          )}
+        >
           {score.toFixed(1)}
         </span>
-        <span className="text-[13px] text-[var(--p-muted)]">of 10</span>
+        <span className={cn('text-[13px]', inverted ? 'text-[#8891a1]' : 'text-[var(--p-muted)]')}>
+          of 10
+        </span>
       </div>
     </div>
   );
@@ -235,5 +251,123 @@ export function PageMotion({ children, className }: { children: React.ReactNode;
     >
       {children}
     </motion.div>
+  );
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  meta?: string;
+}
+
+export function ThemeSelect({
+  id,
+  value,
+  options,
+  onChange,
+  placeholder = 'Select an option',
+  className,
+}: {
+  id?: string;
+  value: string;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const selected = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  return (
+    <div ref={rootRef} className={cn('relative', className)}>
+      <button
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          'ts-input flex items-center justify-between gap-3 text-left cursor-pointer',
+          open && 'border-[var(--p-accent)] shadow-[0_0_0_3px_color-mix(in_oklab,var(--p-accent)_18%,transparent)]',
+        )}
+      >
+        <span className={cn('truncate', !selected && 'text-[var(--p-muted)]')}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <span className="flex items-center gap-2 shrink-0">
+          {selected?.meta && (
+            <span className="hidden sm:inline font-mono text-[12px] text-[var(--p-muted)]">
+              {selected.meta}
+            </span>
+          )}
+          <ChevronDown
+            className={cn(
+              'h-4 w-4 text-[var(--p-muted)] transition-transform duration-150',
+              open && 'rotate-180 text-[var(--p-accent)]',
+            )}
+          />
+        </span>
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            role="listbox"
+            initial={{ opacity: 0, y: -4, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.99 }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 max-h-64 overflow-y-auto rounded-[12px] border border-[var(--p-line-strong)] bg-[var(--p-surface)] p-1.5 shadow-2xl"
+          >
+            {options.map((opt) => {
+              const active = opt.value === value;
+              return (
+                <li key={opt.value} role="option" aria-selected={active}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      'w-full flex items-center justify-between gap-3 rounded-[8px] px-3 py-2.5 text-left text-[15px] transition-colors',
+                      active
+                        ? 'bg-[color-mix(in_oklab,var(--p-accent)_12%,transparent)] text-[var(--p-ink)] font-medium'
+                        : 'text-[var(--p-ink-84)] hover:bg-[var(--p-hover-fill)] hover:text-[var(--p-ink)]',
+                    )}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      {opt.meta && (
+                        <span className="font-mono text-[12px] text-[var(--p-muted)]">{opt.meta}</span>
+                      )}
+                      {active && <Check className="h-4 w-4 text-[var(--p-accent)]" />}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

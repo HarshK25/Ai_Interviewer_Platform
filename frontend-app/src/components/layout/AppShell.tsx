@@ -61,19 +61,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [cmdOpen, setCmdOpen] = useState(false);
 
   const isPublic =
-    location.pathname === '/' || location.pathname === '/login' || location.pathname === '/register';
+    location.pathname === '/' ||
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/forgot-password';
+  const isInterviewStudio = location.pathname.startsWith('/interview/');
 
   const toggleTheme = () => setMode(resolved === 'dark' ? 'light' : 'dark');
+
+  // Distraction-free full-screen interview mode (no sidebar or global nav chrome)
+  if (isInterviewStudio && user) {
+    return (
+      <div className="min-h-screen w-full bg-[var(--p-bg)] text-[var(--p-ink)] flex flex-col">
+        <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 py-5 sm:py-7">
+          {children}
+        </main>
+      </div>
+    );
+  }
 
   if (isPublic || !user) {
     return (
       <div className="min-h-screen flex flex-col bg-[var(--p-bg)] text-[var(--p-ink)]">
         {/* Opaque fixed-height nav bar with 1px bottom hairline (references/system.md Nav) */}
         <header className="sticky top-0 z-30 h-[var(--nav-h)] bg-[var(--p-bg)] border-b border-[var(--p-line)]">
-          <div className="ts-wrap h-full flex items-center justify-between gap-6">
-            <Link to="/" className="flex items-center gap-2.5 text-[var(--p-ink)] no-underline">
+          <div className="ts-wrap h-full flex items-center justify-between gap-3">
+            <Link to="/" className="flex items-center gap-2 text-[var(--p-ink)] no-underline shrink-0">
               <span className="ts-mark" aria-hidden="true" />
-              <span className="font-display text-[19px] font-medium tracking-[-0.025em]">
+              <span className="font-display text-[17px] sm:text-[19px] font-medium tracking-[-0.025em] whitespace-nowrap">
                 AI Interviewer
               </span>
             </Link>
@@ -92,7 +107,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </nav>
             )}
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -103,18 +118,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
               {user ? (
                 <Button size="sm" onClick={() => navigate('/dashboard')} arrow>
-                  Open dashboard
+                  <span className="hidden sm:inline">Open dashboard</span>
+                  <span className="sm:hidden">Dashboard</span>
                 </Button>
               ) : (
                 <>
                   <Link
                     to="/login"
-                    className="ts-link text-[15px] text-[var(--p-ink-84)] hover:text-[var(--p-ink)] px-2"
+                    className="ts-link text-[14px] sm:text-[15px] text-[var(--p-ink-84)] hover:text-[var(--p-ink)] px-1.5 sm:px-2"
                   >
                     Sign in
                   </Link>
                   <Button size="sm" onClick={() => navigate('/register')}>
-                    Start mock interview
+                    <span className="hidden sm:inline">Start mock interview</span>
+                    <span className="sm:hidden">Start</span>
                   </Button>
                 </>
               )}
@@ -128,8 +145,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center justify-between px-4 border-b border-[var(--p-line)]">
+    <div className="relative flex h-full flex-col">
+      <div
+        className={cn(
+          'flex h-16 items-center border-b border-[var(--p-line)]',
+          collapsed ? 'justify-center px-2' : 'justify-between px-4',
+        )}
+      >
         <Link
           to="/dashboard"
           className="flex items-center gap-2.5 overflow-hidden text-[var(--p-ink)] no-underline"
@@ -141,15 +163,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           )}
         </Link>
-        <button
-          type="button"
-          onClick={() => setCollapsed((c) => !c)}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden lg:grid h-7 w-7 place-items-center rounded-full border border-[var(--p-line)] text-[var(--p-muted)] hover:text-[var(--p-ink)] hover:border-[var(--p-line-strong)] transition-colors"
-        >
-          {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
-        </button>
       </div>
+
+      {/* Sidebar collapse/expand button positioned cleanly on the right divider (never overlaps logo) */}
+      <button
+        type="button"
+        onClick={() => setCollapsed((c) => !c)}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        className="hidden lg:grid absolute -right-3 top-5 z-30 h-6 w-6 place-items-center rounded-full border border-[var(--p-line-strong)] bg-[var(--p-surface)] text-[var(--p-muted)] shadow-sm hover:text-[var(--p-ink)] hover:border-[var(--p-accent)] transition-colors"
+      >
+        {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+      </button>
 
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6" aria-label="Workspace">
         {NAV_GROUPS.map((group) => (

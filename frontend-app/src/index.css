@@ -7,7 +7,9 @@
  * Leonxlnx/taste-skill (tasteskill 2.5) Design System
  * Deal: software · ai · palette blue-black-cornflower · type host · hero centred · radius soft · buttons pill
  */
-:root {
+:root,
+html.dark {
+  color-scheme: dark;
   /* Dealt palette: blue-black-cornflower (Night and sky blue) */
   --p-bg: #0a0d14;
   --p-surface: #131824;
@@ -69,6 +71,7 @@
 
 /* Light mode: dealt cool-grey-cobalt palette */
 html.light {
+  color-scheme: light;
   --p-bg: #eef0f3;
   --p-surface: #ffffff;
   --p-frag: #f7f8fa;
@@ -101,6 +104,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overflow-x: clip;
   background-color: var(--p-bg);
   color: var(--p-ink);
   font-family: var(--font-text);
@@ -110,6 +114,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+}
+
+select option {
+  background-color: var(--p-surface);
+  color: var(--p-ink);
 }
 
 /* Typography discipline: never bold-and-big (400/500 only) */
@@ -191,10 +200,16 @@ h4 {
   outline-offset: 2px;
 }
 
-/* Equal-edge page container */
+/* Equal-edge page container (mobile / tablet / desktop) */
 .ts-wrap {
-  width: min(100% - 48px, var(--wrap-max));
+  width: min(100% - 32px, var(--wrap-max));
   margin-inline: auto;
+}
+
+@media (min-width: 640px) {
+  .ts-wrap {
+    width: min(100% - 64px, var(--wrap-max));
+  }
 }
 
 @media (min-width: 1024px) {
@@ -427,43 +442,45 @@ h4 {
   border-bottom: 0;
 }
 
-/* Form fields (48px tall, 16px text, visible labels) */
-.ts-input,
-.ts-textarea,
-.ts-select {
-  width: 100%;
-  background-color: var(--p-bg);
-  color: var(--p-ink);
-  border: 1px solid var(--p-line-strong);
-  border-radius: var(--r-sm);
-  font-family: var(--font-text);
-  font-size: 16px;
-  line-height: 1.45;
-  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
-}
+@layer components {
+  /* Form fields (46px tall, 16px text, visible labels; in components layer so utilities like pl-10/pr-11 win) */
+  .ts-input,
+  .ts-textarea,
+  .ts-select {
+    width: 100%;
+    background-color: var(--p-bg);
+    color: var(--p-ink);
+    border: 1px solid var(--p-line-strong);
+    border-radius: var(--r-sm);
+    font-family: var(--font-text);
+    font-size: 16px;
+    line-height: 1.45;
+    transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  }
 
-.ts-input,
-.ts-select {
-  height: 46px;
-  padding: 0 14px;
-}
+  .ts-input,
+  .ts-select {
+    height: 46px;
+    padding-inline: 14px;
+  }
 
-.ts-textarea {
-  padding: 12px 14px;
-  resize: vertical;
-}
+  .ts-textarea {
+    padding: 12px 14px;
+    resize: vertical;
+  }
 
-.ts-input::placeholder,
-.ts-textarea::placeholder {
-  color: var(--p-muted);
-}
+  .ts-input::placeholder,
+  .ts-textarea::placeholder {
+    color: var(--p-muted);
+  }
 
-.ts-input:focus,
-.ts-textarea:focus,
-.ts-select:focus {
-  outline: none;
-  border-color: var(--p-accent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--p-accent) 18%, transparent);
+  .ts-input:focus,
+  .ts-textarea:focus,
+  .ts-select:focus {
+    outline: none;
+    border-color: var(--p-accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--p-accent) 18%, transparent);
+  }
 }
 
 /* Brand mark (ring mark dealt by taste-skill) */

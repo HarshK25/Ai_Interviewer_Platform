@@ -26,6 +26,16 @@ class CreateSessionRequest(BaseModel):
     total_questions: Optional[int] = 5
 
 
+class FollowupRequest(BaseModel):
+    question_id: str          # the original question that scored low
+    overall_score: float      # score that triggered the follow-up
+    accuracy_score: float = 5.0
+    clarity_score: float = 5.0
+    depth_score: float = 5.0
+    relevance_score: float = 5.0
+    candidate_answer: str = ""   # transcript of the original answer
+
+
 @router.post("/sessions")
 async def create_session(
     payload: CreateSessionRequest,
@@ -244,3 +254,69 @@ async def complete_session(
         "status": "completed",
         "message": "Session marked complete. Scorecard generation triggered.",
     }
+
+
+# ── Adaptive Follow-up Question Generation ────────────────────────────────────
+@router.post("/sessions/{session_id}/followup")
+async def generate_followup(
+    session_id: str,
+    payload: FollowupRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Generate an adaptive follow-up question when a candidate's answer scores low.
+
+    Called by the frontend after scoring if overall_score < threshold (default 6.0).
+    Uses the FOLLOWUP_PROMPT to produce a targeted probe question that addresses
+    the specific weak dimensions in the candidate's answer.
+    """
+    import uuid as _uuid
+
+    # Verify session ownership
+    result = await db.execute(
+        select(InterviewSession).where(
+            InterviewSession.id == _uuid.UUID(session_id),
+            InterviewSession.user_id == current_user.id,
+        )
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(404, "Session not found")
+
+    # Look up the original question text
+    q_result = await db.execute(
+        select(Question).where(Question.id == payload.question_id)
+    )
+    question = q_result.scalar_one_or_none()
+    if not question:
+        raise HTTPException(404, "Question not found")
+
+    # Build score_data dict for the follow-up generator
+    score_data = {
+        "overall_score": payload.overall_score,
+        "accuracy_score": payload.accuracy_score,
+        "clarity_score": payload.clarity_score,
+        "depth_score": payload.depth_score,
+        "relevance_score": payload.relevance_score,
+    }
+
+    try:
+        followup_text = await question_generator.generate_followup(
+            original_question=question.question_text,
+            candidate_answer=payload.candidate_answer or "(no transcript available)",
+            score_data=score_data,
+            job_role=session.job_role,
+        )
+        logger.info(
+            f"Follow-up generated for session {session_id} | "
+            f"score={payload.overall_score} | q={question.id}"
+        )
+        return {
+            "followup_text": followup_text,
+            "triggered_by_score": payload.overall_score,
+            "original_question_id": payload.question_id,
+        }
+    except Exception as e:
+        logger.error(f"Follow-up generation failed: {e}")
+        raise HTTPException(503, f"Follow-up generation failed: {str(e)}")

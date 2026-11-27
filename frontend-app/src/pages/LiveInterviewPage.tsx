@@ -4,7 +4,9 @@ import { motion } from 'framer-motion';
 import {
   CheckCircle2,
   Keyboard,
+  Maximize2,
   Mic,
+  Minimize2,
   Send,
   Square,
   Video,
@@ -49,6 +51,38 @@ export function LiveInterviewPage() {
 
   const [camActive, setCamActive] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(
+    () => typeof document !== 'undefined' && Boolean(document.fullscreenElement),
+  );
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFsChange);
+    // Attempt browser fullscreen when entering live interview studio
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+    };
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  };
+
+  const exitStudio = () => {
+    stopCamera();
+    window.speechSynthesis?.cancel();
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    }
+    navigate('/dashboard');
+  };
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const camStreamRef = useRef<MediaStream | null>(null);
@@ -230,6 +264,9 @@ export function LiveInterviewPage() {
     try {
       await api.completeInterview(session.session_id);
       stopCamera();
+      if (document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
       setFinished(true);
       notify('Interview complete. Generating your scorecard.', 'success');
       window.setTimeout(() => navigate(`/scorecard/${session.session_id}`), 2100);
@@ -293,22 +330,25 @@ export function LiveInterviewPage() {
 
   return (
     <PageMotion className="space-y-6">
-      {/* Top Studio Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="t-h3 text-[24px]">Live interview studio</h1>
-            <Badge variant="accent">
-              Question {qIdx + 1} of {session.questions.length}
-            </Badge>
-            {followUpText && <Badge variant="warn">Adaptive follow-up</Badge>}
+      {/* Full-Screen Studio Header Bar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-[var(--p-line)]">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <span className="ts-mark mt-1 sm:mt-0" aria-hidden="true" />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="t-h3 text-[20px] sm:text-[24px] truncate">Live interview studio</h1>
+              <Badge variant="accent">
+                Question {qIdx + 1} of {session.questions.length}
+              </Badge>
+              {followUpText && <Badge variant="warn">Adaptive follow-up</Badge>}
+            </div>
+            <p className="text-[13px] font-mono text-[var(--p-muted)] mt-1">
+              Elapsed {formatTimer(elapsedSec)} · {statusText}
+            </p>
           </div>
-          <p className="text-[13px] font-mono text-[var(--p-muted)] mt-1">
-            Elapsed {formatTimer(elapsedSec)} · {statusText}
-          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant="secondary"
@@ -317,13 +357,22 @@ export function LiveInterviewPage() {
             }
           >
             {isSpeaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            {isSpeaking ? 'Mute' : 'Read aloud'}
+            <span>{isSpeaking ? 'Mute' : 'Read aloud'}</span>
           </Button>
           <Button size="sm" variant="secondary" onClick={toggleCamera}>
             {camActive ? <VideoOff className="h-4 w-4" /> : <Video className="h-4 w-4" />}
-            {camActive ? 'Camera off' : 'Camera on'}
+            <span>{camActive ? 'Camera off' : 'Camera on'}</span>
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => navigate('/dashboard')}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          >
+            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            <span className="hidden sm:inline">{isFullscreen ? 'Exit full' : 'Fullscreen'}</span>
+          </Button>
+          <Button size="sm" variant="ghost" onClick={exitStudio}>
             Exit
           </Button>
         </div>
@@ -529,7 +578,7 @@ export function LiveInterviewPage() {
                 {evaluation.follow_up_triggered && evaluation.follow_up_question && !followUpText && (
                   <div className="rounded-[12px] border border-[color-mix(in_oklab,var(--p-warn)_35%,transparent)] bg-[color-mix(in_oklab,var(--p-warn)_8%,transparent)] p-4 text-[14px]">
                     <div className="font-medium text-[var(--p-warn)]">
-                      Adaptive follow-up queued (depth under 5.0)
+                      Adaptive follow-up queued (rating under 6.0)
                     </div>
                     <p className="mt-1 text-[var(--p-ink-84)]">{evaluation.follow_up_question}</p>
                   </div>

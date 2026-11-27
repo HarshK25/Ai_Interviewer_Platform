@@ -68,14 +68,18 @@ def get_llm():
 
     if provider == "groq":
         # Groq uses an OpenAI-compatible API — no extra package needed.
-        # Free tier: OTPM limit 1000 → keep max_tokens under 900.
-        # Get a free key at https://console.groq.com/keys
+        # Reasoning models (openai/gpt-oss-*) consume completion tokens on internal reasoning,
+        # so use low reasoning effort and sufficient max_tokens so JSON never truncates.
+        extra_kwargs = {}
+        if "gpt-oss" in (settings.GROQ_MODEL or "").lower():
+            extra_kwargs["extra_body"] = {"reasoning_effort": "low"}
         return ChatOpenAI(
             model=settings.GROQ_MODEL,
             api_key=settings.GROQ_API_KEY,
             base_url="https://api.groq.com/openai/v1",
             temperature=0.7,
-            max_tokens=800,
+            max_tokens=1800,
+            **extra_kwargs,
         )
 
     if provider == "huggingface":

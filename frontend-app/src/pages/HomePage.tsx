@@ -15,7 +15,7 @@ const PIPELINE_DIAGRAM = {
   core: { label: 'AI Interviewer', icon: 'ui:bot', sub: 'Whisper · Groq' },
   lanes: [
     { label: '4D Rubric Score', icon: 'ui:sliders', done: true, sub: '0–10 per answer' },
-    { label: 'Adaptive Follow-Up', icon: 'ui:message-square', done: true, sub: 'Triggers under 5.0' },
+    { label: 'Adaptive Follow-Up', icon: 'ui:message-square', done: true, sub: 'Triggers under 6.0' },
     { label: 'PDF Scorecard', icon: 'ui:file-text', done: true, sub: 'Download or email' },
   ],
 };
@@ -31,7 +31,7 @@ const FAQS = [
   },
   {
     q: 'When does an adaptive follow-up question trigger?',
-    a: 'Each answer is scored across Accuracy, Clarity, Depth, and Relevance. Whenever technical depth drops below 5.0 out of 10, the interviewer generates one focused follow-up.',
+    a: 'Each answer is scored across Accuracy, Clarity, Depth, and Relevance. Whenever the overall rating drops below 6.0 out of 10, the interviewer generates one short follow-up question.',
   },
   {
     q: 'What changes when Fresher Mode is enabled?',
@@ -157,9 +157,8 @@ export function HomePage() {
                     ].map((row) => (
                       <div
                         key={row.title}
-                        className={`rounded-[9px] px-2.5 py-2 ${
-                          row.active ? 'bg-white/[0.08] text-[#e9edf3]' : 'text-[#9aa3b2]'
-                        }`}
+                        className={`rounded-[9px] px-2.5 py-2 ${row.active ? 'bg-white/[0.08] text-[#e9edf3]' : 'text-[#9aa3b2]'
+                          }`}
                       >
                         <div className="font-medium truncate">{row.title}</div>
                         <div className="text-[12px] text-[#8891a1] mt-0.5 font-mono">{row.tag}</div>
@@ -183,7 +182,7 @@ export function HomePage() {
                     </div>
 
                     {/* 4D rubric strip */}
-                    <div className="grid grid-cols-4 gap-2.5 pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                       {[
                         { label: 'Accuracy', value: '8.4', tone: '#58c996' },
                         { label: 'Clarity', value: '7.9', tone: '#5ab9fc' },
@@ -311,7 +310,7 @@ export function HomePage() {
               <div className="mb-7">
                 <h3 className="t-card-title">Probes shallow answers automatically</h3>
                 <p className="t-card-body mt-2 max-w-[44ch]">
-                  Whenever technical depth scores under 5.0, the interviewer asks one targeted follow-up to test real understanding before moving on.
+                  Whenever an answer scores under 6.0 out of 10, the interviewer asks one short follow-up to help you clarify and recover.
                 </p>
               </div>
               <TasteEffect
@@ -325,7 +324,7 @@ export function HomePage() {
                 <div className="ts-frag-win relative z-10 p-4 space-y-3 text-[13px]">
                   <div className="flex items-center justify-between">
                     <span className="text-[#e0a958] font-medium">Adaptive follow-up triggered</span>
-                    <span className="font-mono text-[12px] text-[#8891a1]">Depth 4.6 &lt; 5.0</span>
+                    <span className="font-mono text-[12px] text-[#8891a1]">Score 5.4 &lt; 6.0</span>
                   </div>
                   <div className="rounded-[9px] bg-white/[0.04] border border-white/[0.07] p-3 text-[#e9edf3] leading-relaxed">
                     You mentioned adding Redis caching. How did you handle cache invalidation when database writes failed mid-transaction?

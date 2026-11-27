@@ -4,7 +4,7 @@ import { Check, Mic, Video, Wifi } from 'lucide-react';
 import { api, ResumeSummary } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { Badge, Button, Card, PageMotion, Switch } from '@/components/ui/Primitives';
+import { Badge, Button, Card, PageMotion, Switch, ThemeSelect } from '@/components/ui/Primitives';
 
 const PRESET_ROLES = [
   'Backend Python Engineer',
@@ -59,6 +59,8 @@ export function InterviewSetupPage() {
 
   const launch = async () => {
     setStarting(true);
+    // Request browser fullscreen directly inside user click gesture
+    document.documentElement.requestFullscreen?.().catch(() => {});
     try {
       const created = await api.createInterview({
         resume_id: resumeId || undefined,
@@ -93,18 +95,16 @@ export function InterviewSetupPage() {
               Indexed resume
             </label>
             {resumes.length > 0 ? (
-              <select
+              <ThemeSelect
                 id="setup-resume"
                 value={resumeId}
-                onChange={(e) => setResumeId(e.target.value)}
-                className="ts-select"
-              >
-                {resumes.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.filename} ({(r.skills || []).length} skills)
-                  </option>
-                ))}
-              </select>
+                onChange={setResumeId}
+                options={resumes.map((r) => ({
+                  value: r.id,
+                  label: r.filename,
+                  meta: `${(r.skills || []).length} skills`,
+                }))}
+              />
             ) : (
               <div className="flex items-center justify-between rounded-[10px] border border-[var(--p-line-strong)] px-4 py-3 text-[15px]">
                 <span className="text-[var(--p-muted)]">No resume uploaded yet.</span>

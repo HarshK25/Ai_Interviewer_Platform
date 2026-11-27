@@ -65,13 +65,14 @@ Every session must produce DIFFERENT questions — never repeat the same questio
 
 Rules:
 1. This is a FRESHER interview — keep questions simple, conceptual, and beginner-friendly
-2. Reference specific skills, technologies, or projects from THIS candidate's resume
-3. Question mix: 2 behavioral (teamwork, learning attitude), 2 technical (basic concepts only), 1 situational
-4. Difficulty: ALL questions should be EASY to MEDIUM — no hard or expert-level questions
-5. Each question should be answerable verbally in 1–3 minutes by someone with 0–1 years experience
-6. Focus on: fundamentals, problem-solving approach, learning mindset, college projects
-7. Avoid advanced topics like system design, distributed systems, or deep optimization
-8. Apply the session variation focus to create diverse coverage across sessions
+2. STRICT LENGTH: Keep every question_text SHORT — strictly 1 to 2 sentences (2 to 3 lines max, under 32 words). Direct and conversational, never multi-part paragraphs
+3. Reference specific skills, technologies, or projects from THIS candidate's resume
+4. Question mix: 2 behavioral (teamwork, learning attitude), 2 technical (basic concepts only), 1 situational
+5. Difficulty: ALL questions should be EASY to MEDIUM — no hard or expert-level questions
+6. Each question should be answerable verbally in 1–3 minutes by someone with 0–1 years experience
+7. Focus on: fundamentals, problem-solving approach, learning mindset, college projects
+8. Avoid advanced topics like system design, distributed systems, or deep optimization
+9. Apply the session variation focus to create diverse coverage across sessions
 
 Return ONLY a valid JSON array. No markdown, no explanation:
 [
@@ -167,11 +168,11 @@ You are a friendly {job_role} interviewer helping a FRESHER candidate improve th
 - Weak Areas: {weak_areas}
 
 ## Your Task:
-Generate ONE simple, encouraging follow-up question that:
+Generate ONE short, encouraging follow-up question that:
 1. Gently probes the weak areas: {weak_areas}
-2. Is simpler than the original question — give the candidate a chance to recover
-3. Does NOT repeat the original question
-4. Is concise and easily answerable in 1-2 minutes by a fresher
+2. STRICT LENGTH: Strictly 1 to 2 short sentences (2 to 3 lines max, under 28 words)
+3. Is simpler than the original question — give the candidate a chance to recover
+4. Does NOT repeat the original question
 5. Feels like a helpful hint, not a challenge
 6. Use phrases like "Can you tell me a bit more about..." or "In simple terms, how would you..."
 

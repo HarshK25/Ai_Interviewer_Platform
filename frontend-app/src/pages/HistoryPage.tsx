@@ -23,7 +23,7 @@ export function HistoryPage() {
     api
       .listSessions()
       .then((list) => setSessions(list))
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   };
 
@@ -38,6 +38,7 @@ export function HistoryPage() {
   });
 
   const handleLaunch = async (s: InterviewSessionSummary) => {
+    document.documentElement.requestFullscreen?.().catch(() => { });
     try {
       const started = await api.startInterview(s.id);
       setActiveSession(started);
@@ -97,11 +98,10 @@ export function HistoryPage() {
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`h-9 px-3.5 rounded-full border text-[13px] font-medium capitalize transition-colors ${
-                filter === f
-                  ? 'border-[var(--p-accent)] bg-[var(--p-accent)] text-[var(--p-accent-ink)]'
-                  : 'border-[var(--p-line)] text-[var(--p-muted)] hover:text-[var(--p-ink)] hover:border-[var(--p-line-strong)]'
-              }`}
+              className={`h-9 px-3.5 rounded-full border text-[13px] font-medium capitalize transition-colors ${filter === f
+                ? 'border-[var(--p-accent)] bg-[var(--p-accent)] text-[var(--p-accent-ink)]'
+                : 'border-[var(--p-line)] text-[var(--p-muted)] hover:text-[var(--p-ink)] hover:border-[var(--p-line-strong)]'
+                }`}
             >
               {f}
             </button>
