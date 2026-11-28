@@ -61,9 +61,14 @@ export interface InterviewQuestion {
   sequence_num?: number;
 }
 
+export type InterviewMode = 'technical' | 'hr';
+export type DifficultyLevel = 'easy' | 'medium' | 'hard' | 'mixed';
+
 export interface SessionStartResponse {
   session_id: string;
   status: string;
+  interview_mode?: InterviewMode;
+  difficulty_level?: DifficultyLevel;
   questions: InterviewQuestion[];
 }
 
@@ -121,7 +126,61 @@ function getToken(explicit?: string): string {
   return localStorage.getItem('ai_token') || localStorage.getItem('ai_iv_token') || '';
 }
 
-async function request<T>(method: string, path: string, body?: unknown, token?: string): Promise<T> {
+function getRefreshToken(): string {
+  if (typeof window === 'undefined') return '';
+  return localStorage.getItem('ai_refresh_token') || '';
+}
+
+let activeRefresh: Promise<string | null> | null = null;
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+  if (activeRefresh) return activeRefresh;
+  const rt = getRefreshToken();
+  if (!rt) return null;
+
+  activeRefresh = (async () => {
+    try {
+      const res = await fetch(API_BASE + '/auth/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: rt }),
+      });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data?.access_token) {
+        localStorage.setItem('ai_token', data.access_token);
+        if (data.refresh_token) localStorage.setItem('ai_refresh_token', data.refresh_token);
+        window.dispatchEvent(new CustomEvent('ai-auth-updated', { detail: data.access_token }));
+        return data.access_token as string;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      activeRefresh = null;
+    }
+  })();
+
+  return activeRefresh;
+}
+
+function notifyAuthExpired() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('ai_token');
+  localStorage.removeItem('ai_refresh_token');
+  localStorage.removeItem('ai_user');
+  localStorage.removeItem('ai_iv_token');
+  localStorage.removeItem('ai_iv_user');
+  window.dispatchEvent(new CustomEvent('ai-auth-expired'));
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  token?: string,
+  retried = false,
+): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const t = getToken(token);
   if (t) headers['Authorization'] = `Bearer ${t}`;
@@ -130,6 +189,24 @@ async function request<T>(method: string, path: string, body?: unknown, token?: 
     headers,
     body: body !== undefined && body !== null ? JSON.stringify(body) : undefined,
   });
+
+  // Automatically refresh expired access token on 401 (except on auth login/register/refresh itself)
+  const isAuthEndpoint =
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/register') ||
+    path.startsWith('/auth/refresh') ||
+    path.startsWith('/auth/forgot-password') ||
+    path.startsWith('/auth/verify-reset-code') ||
+    path.startsWith('/auth/reset-password');
+
+  if (res.status === 401 && !retried && !isAuthEndpoint) {
+    const newToken = await tryRefreshAccessToken();
+    if (newToken) {
+      return request<T>(method, path, body, newToken, true);
+    }
+    notifyAuthExpired();
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.detail || `Request failed (${res.status})`);
@@ -137,11 +214,16 @@ async function request<T>(method: string, path: string, body?: unknown, token?: 
   return data as T;
 }
 
-async function upload<T>(path: string, formData: FormData, token?: string): Promise<T> {
+async function upload<T>(path: string, formData: FormData, token?: string, retried = false): Promise<T> {
   const headers: Record<string, string> = {};
   const t = getToken(token);
   if (t) headers['Authorization'] = `Bearer ${t}`;
   const res = await fetch(API_BASE + path, { method: 'POST', headers, body: formData });
+  if (res.status === 401 && !retried) {
+    const newToken = await tryRefreshAccessToken();
+    if (newToken) return upload<T>(path, formData, newToken, true);
+    notifyAuthExpired();
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.detail || `Upload failed (${res.status})`);
@@ -149,11 +231,16 @@ async function upload<T>(path: string, formData: FormData, token?: string): Prom
   return data as T;
 }
 
-async function downloadBlob(path: string, token?: string): Promise<Blob> {
+async function downloadBlob(path: string, token?: string, retried = false): Promise<Blob> {
   const headers: Record<string, string> = {};
   const t = getToken(token);
   if (t) headers['Authorization'] = `Bearer ${t}`;
   const res = await fetch(API_BASE + path, { headers });
+  if (res.status === 401 && !retried) {
+    const newToken = await tryRefreshAccessToken();
+    if (newToken) return downloadBlob(path, newToken, true);
+    notifyAuthExpired();
+  }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.detail || `Download failed (${res.status})`);
@@ -372,7 +459,15 @@ export const api = {
     job_description?: string;
     num_questions: number;
     fresher_mode?: boolean;
-  }): Promise<{ id: string }> {
+    interview_mode?: InterviewMode;
+    difficulty_level?: DifficultyLevel;
+  }): Promise<{ id: string; interview_mode: InterviewMode; difficulty_level: DifficultyLevel }> {
+    const mode: InterviewMode = payload.interview_mode === 'hr' ? 'hr' : 'technical';
+    const validDiffs: DifficultyLevel[] = ['easy', 'medium', 'hard', 'mixed'];
+    const diff: DifficultyLevel =
+      payload.difficulty_level && validDiffs.includes(payload.difficulty_level)
+        ? payload.difficulty_level
+        : 'medium';
     const jdParts: string[] = [];
     if (payload.fresher_mode) {
       jdParts.push('Fresher / entry-level candidate mode: emphasize fundamentals and academic projects.');
@@ -383,8 +478,15 @@ export const api = {
       job_role: payload.target_role,
       job_description: jdParts.join('\n\n'),
       total_questions: payload.num_questions,
+      interview_mode: mode,
+      difficulty_level: diff,
     });
-    return { id: String(raw.session_id || raw.id) };
+    const id = String(raw.session_id || raw.id);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(`ai_iv_mode_${id}`, mode);
+      sessionStorage.setItem(`ai_iv_diff_${id}`, diff);
+    }
+    return { id, interview_mode: mode, difficulty_level: diff };
   },
 
   async startInterview(sessionId: string): Promise<SessionStartResponse> {
@@ -394,9 +496,21 @@ export const api = {
       // Session may already be active; proceed to fetch its questions
     }
     const questions = await request<InterviewQuestion[]>('GET', `/interview/sessions/${sessionId}/questions`);
+    const storedMode =
+      typeof window !== 'undefined' ? (sessionStorage.getItem(`ai_iv_mode_${sessionId}`) as InterviewMode | null) : null;
+    const storedDiff =
+      typeof window !== 'undefined' ? (sessionStorage.getItem(`ai_iv_diff_${sessionId}`) as DifficultyLevel | null) : null;
+    const inferredMode: InterviewMode =
+      storedMode ||
+      ((questions || []).length > 0 &&
+      (questions || []).every((q) => ['hr', 'behavioral', 'situational'].includes((q.question_type || '').toLowerCase()))
+        ? 'hr'
+        : 'technical');
     return {
       session_id: sessionId,
       status: 'active',
+      interview_mode: inferredMode,
+      difficulty_level: storedDiff || undefined,
       questions: questions || [],
     };
   },
@@ -416,6 +530,7 @@ export const api = {
     question_id: string;
     transcript: string;
     audio_duration_seconds?: number;
+    interview_mode?: InterviewMode;
   }): Promise<EvaluationResponse> {
     const raw = await request<any>('POST', '/scoring/score-answer', {
       session_id: payload.session_id,
@@ -443,6 +558,7 @@ export const api = {
           depth_score: depth,
           relevance_score: relevance,
           candidate_answer: payload.transcript,
+          interview_mode: payload.interview_mode || 'technical',
         });
         const generatedText = fu?.followup_text || fu?.follow_up_question || fu?.followup_question || fu?.question_text;
         if (generatedText) {

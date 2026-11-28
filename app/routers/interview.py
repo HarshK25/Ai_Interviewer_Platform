@@ -24,6 +24,8 @@ class CreateSessionRequest(BaseModel):
     job_role: str
     job_description: Optional[str] = ""
     total_questions: Optional[int] = 5
+    interview_mode: Optional[str] = "technical"  # "technical" | "hr"
+    difficulty_level: Optional[str] = "medium"   # "easy" | "medium" | "hard" | "mixed"
 
 
 class FollowupRequest(BaseModel):
@@ -34,6 +36,7 @@ class FollowupRequest(BaseModel):
     depth_score: float = 5.0
     relevance_score: float = 5.0
     candidate_answer: str = ""   # transcript of the original answer
+    interview_mode: Optional[str] = "technical"
 
 
 @router.post("/sessions")
@@ -44,7 +47,7 @@ async def create_session(
 ):
     """Create an interview session and pre-generate all questions."""
     try:
-        # Verify resume belongs to user (optional — sessions can run without a resume)
+        # Verify resume belongs to user (or default to user's latest uploaded resume)
         resume = None
         if payload.resume_id:
             resume_result = await db.execute(
@@ -53,6 +56,14 @@ async def create_session(
             resume = resume_result.scalar_one_or_none()
             if not resume:
                 raise HTTPException(404, "Resume not found")
+        else:
+            latest_res = await db.execute(
+                select(Resume)
+                .where(Resume.user_id == current_user.id)
+                .order_by(Resume.uploaded_at.desc())
+                .limit(1)
+            )
+            resume = latest_res.scalar_one_or_none()
 
         # Create session
         session = InterviewSession(
@@ -66,7 +77,15 @@ async def create_session(
         db.add(session)
         await db.flush()  # get session.id before generating questions
 
-        # Generate questions via RAG + LLM
+        # Normalize interview mode ("technical" or "hr") and difficulty level
+        mode = (payload.interview_mode or "technical").strip().lower()
+        if mode not in ("technical", "hr"):
+            mode = "technical"
+        diff = (payload.difficulty_level or "medium").strip().lower()
+        if diff not in ("easy", "medium", "hard", "mixed"):
+            diff = "medium"
+
+        # Generate questions strictly grounded in the selected resume + interview mode + difficulty
         try:
             generated_questions = await question_generator.generate_session_questions(
                 session_id=str(session.id),
@@ -74,6 +93,10 @@ async def create_session(
                 job_role=payload.job_role,
                 job_description=payload.job_description or "",
                 num_questions=payload.total_questions,
+                interview_mode=mode,
+                difficulty_level=diff,
+                resume_data=resume.parsed_data if resume else None,
+                resume_raw_text=resume.raw_text if resume else None,
             )
         except Exception as llm_err:
             logger.error(f"LLM question generation failed: {llm_err}", exc_info=True)
@@ -114,6 +137,8 @@ async def create_session(
             "status": session.status,
             "job_role": session.job_role,
             "total_questions": session.total_questions,
+            "interview_mode": mode,
+            "difficulty_level": diff,
             "message": "Session created. Questions ready. Connect via WebSocket to start.",
         }
 
@@ -307,6 +332,7 @@ async def generate_followup(
             candidate_answer=payload.candidate_answer or "(no transcript available)",
             score_data=score_data,
             job_role=session.job_role,
+            interview_mode=payload.interview_mode or "technical",
         )
         logger.info(
             f"Follow-up generated for session {session_id} | "

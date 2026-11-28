@@ -21,6 +21,7 @@ services:
     volumes:
       - ./data/chroma_db:/app/data/chroma_db   # persist ChromaDB embeddings
       - ./app:/app/app                           # hot-reload source changes
+      - ./frontend:/app/frontend                 # persist compiled React frontend across restarts
       - ./scripts:/app/scripts                   # live script changes (no rebuild needed)
     networks:
       - ai_interviewer_net

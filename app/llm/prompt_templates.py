@@ -42,46 +42,93 @@ Resume Text:
 """
 
 
-# ─── 2. Question Generation — LLM generates fresh questions every session ─────
-QUESTION_GENERATION_PROMPT = """
-You are a friendly technical interviewer conducting a FRESHER / ENTRY-LEVEL interview.
-Generate UNIQUE, PERSONALIZED interview questions for this specific candidate for the {job_role} role.
+# ─── 2A. Technical Interview Question Generation ─────────────────────────────
+TECHNICAL_QUESTION_GENERATION_PROMPT = """
+You are a technical interviewer conducting a TECHNICAL INTERVIEW for the {job_role} role.
+Generate UNIQUE, PERSONALIZED TECHNICAL interview questions strictly from this candidate's selected resume.
 
-## Candidate's Resume Context:
+## Candidate's Exact Resume Skills (STRICT ALLOWLIST):
+{allowed_skills}
+
+## Candidate's Selected Resume Context:
 {resume_context}
 
 ## Job Role: {job_role}
 ## Job Description: {job_description}
+## Selected Difficulty Level: {difficulty_level}
+## Difficulty Instructions: {difficulty_guidance}
 
-## Session Variation Focus (make questions lean toward this angle this session):
+## Session Variation Focus:
 {variation_hint}
 
 ## Session Identifier: {session_seed}
-(Use this to ensure questions are different from any previous session)
 
 ## Your Task:
-Generate exactly {num_questions} fresh interview questions suited for a FRESHER / ENTRY-LEVEL candidate.
-Every session must produce DIFFERENT questions — never repeat the same questions across sessions.
+Generate exactly {num_questions} fresh TECHNICAL interview questions strictly grounded in THIS candidate's resume skills and projects, matching the {difficulty_level} difficulty level.
 
 Rules:
-1. This is a FRESHER interview — keep questions simple, conceptual, and beginner-friendly
-2. STRICT LENGTH: Keep every question_text SHORT — strictly 1 to 2 sentences (2 to 3 lines max, under 32 words). Direct and conversational, never multi-part paragraphs
-3. Reference specific skills, technologies, or projects from THIS candidate's resume
-4. Question mix: 2 behavioral (teamwork, learning attitude), 2 technical (basic concepts only), 1 situational
-5. Difficulty: ALL questions should be EASY to MEDIUM — no hard or expert-level questions
-6. Each question should be answerable verbally in 1–3 minutes by someone with 0–1 years experience
-7. Focus on: fundamentals, problem-solving approach, learning mindset, college projects
-8. Avoid advanced topics like system design, distributed systems, or deep optimization
-9. Apply the session variation focus to create diverse coverage across sessions
+1. STRICT RESUME GROUNDING (HIGHEST PRIORITY): ONLY ask about programming languages, frameworks, libraries, databases, tools, and projects that EXPLICITLY appear in the Candidate's Exact Resume Skills or Selected Resume Context above. NEVER ask about technologies not listed in the resume (for example, do NOT ask about Flask, Django, Angular, AWS, Kubernetes, etc. unless they explicitly appear above).
+2. 100% TECHNICAL questions ONLY — ask about concepts, APIs, databases, debugging, testing, architecture, and projects from the resume. Do NOT ask HR or generic behavioral questions.
+3. STRICT LENGTH: Keep every question_text SHORT — strictly 1 to 2 sentences (2 to 3 lines max, under 32 words). Direct and conversational.
+4. STRICT DIFFICULTY: Follow the Difficulty Instructions above closely for every question.
+5. Each question must be answerable verbally in 1–3 minutes.
+6. Every session must produce DIFFERENT questions — never repeat prior questions.
 
 Return ONLY a valid JSON array. No markdown, no explanation:
 [
   {{
-    "question_text": "The full interview question",
-    "question_type": "behavioral|technical|situational",
-    "target_skills": ["skill1", "skill2"],
-    "difficulty": "easy|medium",
-    "expected_answer_points": ["key point 1", "key point 2"]
+    "question_text": "Short 1-2 sentence technical question using ONLY skills from the resume",
+    "question_type": "technical",
+    "target_skills": ["skill_from_resume"],
+    "difficulty": "easy|medium|hard"
+  }}
+]
+"""
+
+# Backward-compatible alias
+QUESTION_GENERATION_PROMPT = TECHNICAL_QUESTION_GENERATION_PROMPT
+
+
+# ─── 2B. HR Interview Question Generation ────────────────────────────────────
+HR_QUESTION_GENERATION_PROMPT = """
+You are a friendly HR recruiter conducting an HR / BEHAVIORAL INTERVIEW for the {job_role} role.
+Generate UNIQUE, REALISTIC HR interview questions tailored to this candidate's selected resume.
+
+## Candidate's Exact Resume Skills:
+{allowed_skills}
+
+## Candidate's Selected Resume Context:
+{resume_context}
+
+## Job Role: {job_role}
+## Job Description: {job_description}
+## Selected Difficulty Level: {difficulty_level}
+## Difficulty Instructions: {difficulty_guidance}
+
+## Session Variation Focus:
+{variation_hint}
+
+## Session Identifier: {session_seed}
+
+## Your Task:
+Generate exactly {num_questions} fresh HR / BEHAVIORAL interview questions commonly asked in real HR interviews, matching the {difficulty_level} difficulty level.
+
+Rules:
+1. 100% HR & BEHAVIORAL questions ONLY — cover self-introduction, motivation for the {job_role} role, strengths and growth areas, teamwork, handling conflict, meeting tight deadlines, learning from a mistake, adaptability, ownership, and career goals.
+2. Do NOT ask coding, syntax, database, algorithm, or deep technical implementation questions.
+3. STRICT RESUME GROUNDING: If you mention any project or technology from the candidate's background, ONLY reference projects or skills that explicitly appear in the Selected Resume Context above — NEVER invent technologies they did not list.
+4. STRICT LENGTH: Keep every question_text SHORT — strictly 1 to 2 sentences (2 to 3 lines max, under 32 words). Warm, clear, and conversational.
+5. STRICT DIFFICULTY: Follow the Difficulty Instructions above closely for every question.
+6. Mix question_type across "hr", "behavioral", and "situational".
+7. Every session must produce DIFFERENT questions.
+
+Return ONLY a valid JSON array. No markdown, no explanation:
+[
+  {{
+    "question_text": "Short 1-2 sentence HR interview question",
+    "question_type": "hr|behavioral|situational",
+    "target_skills": ["Communication", "Teamwork"],
+    "difficulty": "easy|medium|hard"
   }}
 ]
 """

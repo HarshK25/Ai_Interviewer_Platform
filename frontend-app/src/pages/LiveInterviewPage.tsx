@@ -187,6 +187,7 @@ export function LiveInterviewPage() {
         question_id: currentQuestion.id,
         transcript: text.trim(),
         audio_duration_seconds: duration,
+        interview_mode: session.interview_mode || 'technical',
       });
       setEvaluation(res);
       setStudioState('scored');
@@ -336,7 +337,17 @@ export function LiveInterviewPage() {
           <span className="ts-mark mt-1 sm:mt-0" aria-hidden="true" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="t-h3 text-[20px] sm:text-[24px] truncate">Live interview studio</h1>
+              <h1 className="t-h3 text-[20px] sm:text-[24px] truncate">
+                {session.interview_mode === 'hr' ? 'HR interview studio' : 'Technical interview studio'}
+              </h1>
+              <Badge variant="neutral">
+                {session.interview_mode === 'hr' ? 'HR mode' : 'Technical mode'}
+              </Badge>
+              {(session.difficulty_level || currentQuestion?.difficulty) && (
+                <Badge variant="neutral">
+                  {`${(session.difficulty_level || currentQuestion?.difficulty || 'medium').charAt(0).toUpperCase()}${(session.difficulty_level || currentQuestion?.difficulty || 'medium').slice(1)} level`}
+                </Badge>
+              )}
               <Badge variant="accent">
                 Question {qIdx + 1} of {session.questions.length}
               </Badge>
