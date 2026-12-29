@@ -1,4 +1,5 @@
-# Backend-only production image for FastAPI + Whisper + ChromaDB
+# Lean backend-only production image for FastAPI + Whisper + ChromaDB
+# (No PyTorch/CUDA/frontend build — tailored for small CPU VMs like InstaBox)
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -8,22 +9,16 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
-    libpq-dev \
+    libpq5 \
     postgresql-client \
-    gcc \
-    g++ \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
-# Install CPU-only PyTorch first to avoid ~3.5 GB of CUDA/NVIDIA wheels on CPU VMs
-RUN pip install --upgrade pip \
-    && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir -r requirements.txt
+COPY requirements.prod.txt .
+RUN pip install --no-cache-dir -r requirements.prod.txt
 
-# Pre-download Whisper base model & embedding model into image layers
+# Pre-download Whisper base model (~140 MB) for offline STT
 RUN python -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')"
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 
 # Copy backend source only (frontend is deployed separately on Cloudflare Pages)
 COPY app/ ./app/
