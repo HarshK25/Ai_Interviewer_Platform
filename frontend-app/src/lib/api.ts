@@ -1,9 +1,15 @@
 // 100% compatible with existing FastAPI backend endpoints (zero backend changes)
 
-export const API_BASE =
-  typeof window !== 'undefined' && window.location.protocol === 'file:'
-    ? 'http://localhost:8001'
+const ENV_API_BASE =
+  typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
+    ? String(import.meta.env.VITE_API_BASE_URL).replace(/\/+$/, '')
     : '';
+
+export const API_BASE =
+  ENV_API_BASE ||
+  (typeof window !== 'undefined' && window.location.protocol === 'file:'
+    ? 'http://localhost:8001'
+    : '');
 
 export interface UserProfile {
   id: string;

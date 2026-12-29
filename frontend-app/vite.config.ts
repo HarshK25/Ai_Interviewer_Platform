@@ -4,8 +4,8 @@ import path from 'path';
 
 export default defineConfig(({ command }) => ({
   plugins: [react()],
-  // Serve compiled assets from /static/ when built for FastAPI's StaticFiles mount
-  base: command === 'build' ? '/static/' : '/',
+  // Use VITE_BASE_PATH=/ for Cloudflare Pages; default /static/ for FastAPI serving
+  base: process.env.VITE_BASE_PATH || (command === 'build' ? '/static/' : '/'),
   resolve: {
     alias: { '@': path.resolve(__dirname, 'src') },
   },

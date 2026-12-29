@@ -1,13 +1,4 @@
-# ── Stage 1: Build React frontend ─────────────────────────────────────────────
-FROM node:22-alpine AS frontend-builder
-
-WORKDIR /build
-COPY frontend-app/package*.json ./
-RUN npm ci
-COPY frontend-app/ ./
-RUN npm run build
-
-# ── Stage 2: FastAPI backend runtime ──────────────────────────────────────────
+# Backend-only production image for FastAPI + Whisper + ChromaDB
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -32,10 +23,9 @@ RUN pip install --upgrade pip \
 RUN python -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')"
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
 
-# Copy backend source & built frontend bundle
+# Copy backend source only (frontend is deployed separately on Cloudflare Pages)
 COPY app/ ./app/
 COPY scripts/ ./scripts/
-COPY --from=frontend-builder /build/dist ./frontend/
 
 # Ensure data directory exists for ChromaDB persistence
 RUN mkdir -p /app/data/chroma_db
@@ -45,4 +35,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD curl -fsS http://localhost:8000/health || exit 1
 
-CMD ["sh", "-c", "python scripts/create_tables.py && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2"]
+CMD ["sh", "-c", "python scripts/create_tables.py && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"]

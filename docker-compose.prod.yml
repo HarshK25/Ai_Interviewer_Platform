@@ -14,7 +14,7 @@ services:
       - ai_interviewer_net
     restart: unless-stopped
 
-  # ── FastAPI Application (production build with bundled frontend) ──────────
+  # ── FastAPI Backend API (frontend hosted on Cloudflare Pages) ─────────────
   api:
     build:
       context: .
