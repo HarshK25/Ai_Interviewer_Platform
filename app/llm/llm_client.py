@@ -52,6 +52,7 @@ def get_llm():
     Supported providers:
       - gemini      : Google Gemini (free tier at aistudio.google.com) — RECOMMENDED
       - groq        : Groq API (free tier, OpenAI-compatible, very fast) — RECOMMENDED
+      - ollama      : Ollama (self-hosted local/VM OpenAI-compatible endpoint)
       - openai      : OpenAI GPT (paid)
       - huggingface : HuggingFace Inference API (requires paid credits for Mistral)
     """
@@ -80,6 +81,18 @@ def get_llm():
             temperature=0.7,
             max_tokens=1800,
             **extra_kwargs,
+        )
+
+    if provider == "ollama":
+        base_url = (settings.OLLAMA_BASE_URL or "http://localhost:11434/v1").rstrip("/")
+        if not base_url.endswith("/v1"):
+            base_url = f"{base_url}/v1"
+        return ChatOpenAI(
+            model=settings.OLLAMA_MODEL,
+            api_key=settings.OLLAMA_API_KEY or "ollama",
+            base_url=base_url,
+            temperature=0.7,
+            max_tokens=1800,
         )
 
     if provider == "huggingface":

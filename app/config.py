@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     CHROMA_PERSIST_DIR: str = "./data/chroma_db"
 
     # ─── LLM ──────────────────────────────────────────────────────────────
-    LLM_PROVIDER: Literal["gemini", "openai", "huggingface", "groq"] = "gemini"
+    LLM_PROVIDER: Literal["gemini", "openai", "huggingface", "groq", "ollama"] = "gemini"
     GOOGLE_API_KEY: str = ""
     OPENAI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-1.5-flash"
@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     # Groq API — free tier, OpenAI-compatible (https://console.groq.com/keys)
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "qwen/qwen3.8-27b"
+    # Ollama — self-hosted local/VM LLM (OpenAI-compatible endpoint)
+    OLLAMA_BASE_URL: str = "http://localhost:11434/v1"
+    OLLAMA_MODEL: str = "qwen2.5:7b"
+    OLLAMA_API_KEY: str = "ollama"
     # HuggingFace Inference API settings (requires paid credits for most models)
     HUGGINGFACE_API_KEY: str = ""
     HUGGINGFACE_MODEL: str = "mistralai/Mistral-7B-Instruct-v0.3"

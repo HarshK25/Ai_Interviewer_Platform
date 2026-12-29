@@ -1,0 +1,132 @@
+services:
+  # ── Nginx Reverse Proxy ───────────────────────────────────────────────────
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.nginx
+    container_name: ai_interviewer_nginx
+    ports:
+      - "80:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - ai_interviewer_net
+    restart: unless-stopped
+
+  # ── FastAPI Application (production build with bundled frontend) ──────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_interviewer_api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-62635494}@postgres:5432/${POSTGRES_DB:-ai_interviewer}
+      SYNC_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-62635494}@postgres:5432/${POSTGRES_DB:-ai_interviewer}
+      REDIS_URL: redis://redis:6379/0
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    expose:
+      - "8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - chroma_data:/app/data/chroma_db
+    networks:
+      - ai_interviewer_net
+    restart: unless-stopped
+
+  # ── Celery Worker — Scoring ───────────────────────────────────────────────
+  worker-scoring:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    container_name: ai_interviewer_worker_scoring
+    command: celery -A app.tasks.celery_app worker -Q scoring -c 4 --loglevel=info
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-62635494}@postgres:5432/${POSTGRES_DB:-ai_interviewer}
+      SYNC_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-62635494}@postgres:5432/${POSTGRES_DB:-ai_interviewer}
+      REDIS_URL: redis://redis:6379/0
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - chroma_data:/app/data/chroma_db
+    networks:
+      - ai_interviewer_net
+    restart: unless-stopped
+
+  # ── Celery Worker — Email & PDF ───────────────────────────────────────────
+  worker-email:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    container_name: ai_interviewer_worker_email
+    command: celery -A app.tasks.celery_app worker -Q email,pdf -c 2 --loglevel=info
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-62635494}@postgres:5432/${POSTGRES_DB:-ai_interviewer}
+      SYNC_DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-62635494}@postgres:5432/${POSTGRES_DB:-ai_interviewer}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - ai_interviewer_net
+    restart: unless-stopped
+
+  # ── PostgreSQL ────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai_interviewer_postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ai_interviewer}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-62635494}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ai_interviewer_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ai_interviewer}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ── Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: ai_interviewer_redis
+    volumes:
+      - redis_data:/data
+    networks:
+      - ai_interviewer_net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  chroma_data:
+
+networks:
+  ai_interviewer_net:
+    driver: bridge

@@ -15,11 +15,22 @@ data/
 *.log
 
 # Dev / IDE
+.env
 .env.local
 .git/
 .gitignore
 *.md
 !requirements.txt
+
+# Frontend build artifacts & local deps (built inside Docker stage)
+frontend-app/node_modules/
+frontend-app/dist/
+
+# Separate local/media folders
+embarko-app/
+embarko-site/
+motion-video/
+onetake-video/
 
 # Test artifacts
 htmlcov/
