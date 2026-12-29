@@ -136,6 +136,8 @@ async def score_answer_rest(
             question=question.question_text,
             answer=payload.transcript,
             job_role=job_role,
+            question_type=question.question_type or "technical",
+            difficulty=question.difficulty or "medium",
         )
     except Exception as e:
         logger.error(f"Scoring error: {e}")

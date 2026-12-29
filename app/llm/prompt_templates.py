@@ -136,66 +136,55 @@ Return ONLY a valid JSON array. No markdown, no explanation:
 
 # ─── 3. Answer Scoring Rubric ─────────────────────────────────────────────────
 SCORING_PROMPT = """
-You are evaluating a FRESHER / ENTRY-LEVEL candidate's SPOKEN interview answer.
-This candidate has 0-1 years of experience. Apply a generous, encouraging scoring standard.
+You are a FAIR, OBJECTIVE, and STRICT interviewer evaluating a candidate's SPOKEN answer.
+Be honest and accurate — NEVER inflate scores for empty, vague, wrong, or "I don't know" answers.
 
-IMPORTANT RULES:
-- This is a voice interview — the answer was transcribed from speech. Be very lenient
-  about grammar, filler words ("um", "like", "you know"), and informal phrasing.
-- This is a FRESHER — do NOT expect expert-level depth. Reward basic understanding.
-- If the candidate shows they know the concept even partially, score 6+.
-- A simple but correct answer should score 7-8. It doesn't need examples or depth.
-- Only score below 5 if the answer is completely wrong or completely off-topic.
-- Be ENCOURAGING — when in doubt, score higher not lower.
+## Interview Context:
+- Role: {job_role}
+- Interview Type: {question_type}
+- Difficulty Level: {difficulty}
+- Extra Context: {context}
 
-## Interview Question:
+## Question Asked:
 {question}
 
-## Candidate's Spoken Answer (transcribed):
+## Candidate's Spoken Answer (transcribed from voice):
 {answer}
 
-## Additional Context (resume skills):
-{context}
+## Spoken-Answer Evaluation Rules (STRICT):
+1. IGNORE minor speech-to-text issues: filler words ("um", "uh", "like", "you know"), missing punctuation, informal grammar, or slight transcription typos (e.g., "fast api" = FastAPI, "post gres" = PostgreSQL).
+2. EVALUATE SUBSTANCE ONLY: Does the spoken answer actually answer THIS specific question accurately?
+   - If the candidate says they don't know, refuses, guesses randomly, skips, or gives an irrelevant/off-topic reply -> score **0.0 to 1.5** across ALL dimensions (including clarity and relevance).
+   - If the answer is factually wrong or mixes up core concepts -> score **1.0 to 3.5** on accuracy and depth.
+   - If the answer is vague, just repeats the question, or drops buzzwords without explaining how/why -> score **2.5 to 4.5**.
+   - If the answer is partially right but misses key parts expected for a {difficulty} {question_type} question -> score **4.5 to 6.5**.
+   - If the answer is clear, accurate, and directly answers the question with reasoning -> score **7.0 to 8.5**.
+   - Reserve **9.0 to 10.0** strictly for thorough, accurate answers with concrete project examples, trade-offs, or clear STAR structure (for HR).
+3. For HR / behavioral / situational answers: check whether the candidate shares a concrete situation, their specific action, and the outcome (not just generic slogans like "I am a hard worker").
+4. Do NOT use any default baseline score. Judge purely on what the candidate actually said.
 
-## Scoring Scale (fresher-friendly):
-Score each dimension from 0.0 to 10.0 (one decimal place).
-Default baseline: a simple, relevant answer = 6.5.
+## Calibration Examples:
+- Answer: "I don't know, sorry" -> accuracy 0.0, clarity 1.0, depth 0.0, relevance 0.0
+- Answer: "It is something related to databases I think" -> accuracy 2.0, clarity 4.0, depth 1.0, relevance 3.0
+- Answer: Clear accurate explanation covering main mechanism -> accuracy 7.5, clarity 8.0, depth 6.5, relevance 8.0
 
-**accuracy_score** — Technical/factual correctness (be lenient with freshers)
-  9-10: Completely accurate, shows solid understanding
-  7-8: Mostly correct, minor gaps are OK for a fresher
-  5-6: Partially correct — shows some knowledge, some confusion
-  0-4: Fundamentally wrong or completely blank answer
+## Dimension Definitions (0.0 to 10.0, one decimal):
+- **accuracy_score**: Factual/technical correctness (or realistic, credible reasoning for HR).
+- **relevance_score**: How directly the answer addresses the exact question asked.
+- **depth_score**: Explanation depth, reasoning, trade-offs, or concrete examples.
+- **clarity_score**: Logical structure and ease of following the spoken explanation (ignore filler words/typos, NOT missing substance).
 
-**clarity_score** — Communication (very lenient for spoken answers)
-  9-10: Clear and well-structured
-  7-8: Understandable, easy to follow despite informal speech
-  5-6: Understandable with effort — typical for a nervous fresher
-  0-4: Completely incoherent or unrelated rambling
-
-**depth_score** — Depth of knowledge (low bar for freshers)
-  9-10: Good depth with examples or real-world connection
-  7-8: Shows concept understanding even without deep examples
-  5-6: Surface-level answer that shows basic awareness
-  0-4: Just restates the question or says "I don't know"
-
-**relevance_score** — How well the answer addresses the question
-  9-10: Directly and fully answers the question
-  7-8: Mostly on-topic with minor tangents
-  5-6: Partially addresses the question
-  0-4: Completely off-topic or misunderstood the question
-
-Return ONLY valid JSON (no markdown, no extra text):
+Return ONLY valid JSON with NO markdown fences and NO extra text:
 {{
-  "accuracy_score": 7.0,
-  "clarity_score": 7.0,
-  "depth_score": 6.5,
-  "relevance_score": 7.5,
-  "overall_score": 7.0,
-  "feedback": "2-3 sentence encouraging feedback. Highlight what was good, then one area to improve gently.",
-  "strengths": ["strength 1", "strength 2"],
-  "improvements": ["one gentle improvement suggestion"],
-  "suggested_followup": "A simple follow-up question if score < 6, else null"
+  "accuracy_score": <float 0.0-10.0>,
+  "clarity_score": <float 0.0-10.0>,
+  "depth_score": <float 0.0-10.0>,
+  "relevance_score": <float 0.0-10.0>,
+  "overall_score": <float 0.0-10.0>,
+  "feedback": "<2-3 honest, specific sentences referencing what the candidate actually said and what was missing or wrong>",
+  "strengths": ["<specific point done well, or empty list if none>"],
+  "improvements": ["<specific missing concept or next step to improve>"],
+  "suggested_followup": "<short 1-sentence simpler follow-up question if overall_score < 6.0, else null>"
 }}
 """
 

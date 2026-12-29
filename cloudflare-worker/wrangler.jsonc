@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config/schema.json",
+  "name": "ai-interviewer-api-proxy",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "vars": {
+    "VM_BASE_URL": "https://api-interview.harshkala.me",
+    "INSTABOX_API_BASE": "https://api.instabox.sh",
+    "ALLOWED_ORIGINS": "https://ai-interviewer-platform.pages.dev,http://localhost:5173"
+  },
+  "observability": {
+    "enabled": true
+  },
+  // Automatically checks /health every 15 min and calls InstaBox /resume (or /start) if paused
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  }
+}
